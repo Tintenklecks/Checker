@@ -7,7 +7,9 @@
       "interval": 60,
       "timeout": 10,
       "expected_status_code": 200,
-      "expected_response_body": "{\"status\":\"ok\",\"database\":\"connected\"}"
+      "expected_response_body": "{\"status\":\"ok\",\"database\":\"connected\"}",
+      "just_check_status": false,
+      "just_send_status": true
     }
   ]
 }
