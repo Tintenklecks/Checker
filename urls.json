@@ -1,0 +1,13 @@
+{
+  "check_points": [
+    {
+      "name": "PUCO API",
+      "url": "https://api.puco.ch/health",
+      "method": "GET",
+      "interval": 60,
+      "timeout": 10,
+      "expected_status_code": 200,
+      "expected_response_body": "{\"status\":\"ok\",\"database\":\"connected\"}"
+    }
+  ]
+}
