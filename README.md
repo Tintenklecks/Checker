@@ -2,6 +2,8 @@
 
 A lightweight, Dockerized Python service that periodically pings HTTP endpoints and sends **Telegram alerts** when something goes wrong — and again when it recovers.
 
+![Screenshot](screen.jpg)
+
 ## Features
 
 - ✅ Configurable endpoints, intervals, and timeouts via `urls.json`
