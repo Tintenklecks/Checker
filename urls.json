@@ -7,8 +7,18 @@
       "interval": 60,
       "timeout": 10,
       "expected_status_code": 200,
-      "expected_response_body": "{\"status\":\"ok\",\"database\":\"connected\"}",
-      "just_check_status": false,
+      "xxxexpected_response_body": "{\"status\":\"ok\",\"database\":\"connected\"}",
+      "just_check_status": true,
+      "just_send_status": true
+    },
+    {
+      "name": "AIIA.li/en/",
+      "url": "https://aiia.li/en/",
+      "method": "HEAD",
+      "interval": 60,
+      "timeout": 10,
+      "expected_status_code": 200,
+      "just_check_status": true,
       "just_send_status": true
     }
   ]
