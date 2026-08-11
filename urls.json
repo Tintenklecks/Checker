@@ -12,8 +12,8 @@
       "just_send_status": true
     },
     {
-      "name": "AIIA.li/en/",
-      "url": "https://aiia.li/en/",
+      "name": "AI Backend",
+      "url": "https://gateway.aiia.li/v1/health",
       "method": "HEAD",
       "interval": 60,
       "timeout": 10,
