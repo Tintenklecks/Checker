@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import signal
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -65,7 +66,7 @@ async def check_endpoint(
     url = cp["url"]
     method = cp.get("method", "GET").upper()
     timeout = cp.get("timeout", 10)
-    expected_status = cp["expected_status_code"]
+    expected_status: int | None = cp.get("expected_status_code")
     expected_body_raw: str | None = cp.get("expected_response_body")
     just_check_status: bool = cp.get("just_check_status", False)
     just_send_status: bool = cp.get("just_send_status", False)
@@ -85,7 +86,7 @@ async def check_endpoint(
 
     actual_status = response.status_code
     actual_body_text = response.text
-    status_ok = actual_status == expected_status
+    status_ok = True if expected_status is None else actual_status == expected_status
 
     # ── Body check (skipped when just_check_status=true) ─────────────────────
     body_ok = True
@@ -155,11 +156,28 @@ async def run_checkpoint_loop(cp: dict, stop_event: asyncio.Event) -> None:
     was_failing = False
     async with httpx.AsyncClient() as client:
         while not stop_event.is_set():
-            was_failing = await check_endpoint(client, cp, was_failing)
+            try:
+                was_failing = await check_endpoint(client, cp, was_failing)
+            except Exception as exc:
+                log.error("[%s] Unexpected error during check: %s", name, exc)
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=interval)
             except asyncio.TimeoutError:
                 pass  # Normal: interval elapsed, run next check
+
+
+def describe_checkpoint(cp: dict) -> str:
+    """One-line human summary of what a checkpoint expects."""
+    url = cp["url"].split("://", 1)[-1]  # strip scheme for a compact display
+    just_check_status: bool = cp.get("just_check_status", False)
+    expected_body_raw: str | None = cp.get("expected_response_body")
+    expected_status = cp.get("expected_status_code")
+
+    if not just_check_status and expected_body_raw:
+        return f"{url} expects content {expected_body_raw}"
+    if expected_status is not None:
+        return f"{url} expects http code {expected_status}"
+    return f"{url}"
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -173,6 +191,15 @@ async def main() -> None:
 
     log.info("Loaded %d check_point(s) from %s", len(check_points), CONFIG_PATH)
 
+    endpoint_lines = "\n".join(f"- {describe_checkpoint(cp)}" for cp in check_points)
+    started_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    startup_msg = (
+        f"🟢 <b>Checker</b> started at {started_at} — watching {len(check_points)} endpoint(s):\n"
+        f"{html.escape(endpoint_lines)}"
+    )
+    async with httpx.AsyncClient() as client:
+        await send_telegram(client, startup_msg)
+
     stop_event = asyncio.Event()
 
     loop = asyncio.get_running_loop()
@@ -184,8 +211,12 @@ async def main() -> None:
         for cp in check_points
     ]
 
-    await asyncio.gather(*tasks)
-    log.info("Checker stopped.")
+    try:
+        await asyncio.gather(*tasks)
+    finally:
+        async with httpx.AsyncClient() as client:
+            await send_telegram(client, "🔴 <b>Checker</b> shutting down")
+        log.info("Checker stopped.")
 
 
 if __name__ == "__main__":

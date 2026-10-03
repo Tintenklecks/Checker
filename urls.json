@@ -14,12 +14,12 @@
     {
       "name": "AI Backend",
       "url": "https://gateway.aiia.li/v1/health",
-      "method": "HEAD",
+      "method": "GET",
       "interval": 60,
       "timeout": 10,
-      "expected_status_code": 200,
-      "just_check_status": true,
-      "just_send_status": true
+      "expected_response_body": "{\"status\":\"ok\"}",
+      "just_check_status": false,
+      "just_send_status": false
     }
   ]
 }
