@@ -1,6 +1,16 @@
 {
   "check_points": [
     {
+      "name": "FHNW TUTOR",
+      "url": "https://tutor.aiia.li/health",
+      "method": "GET",
+      "interval": 60,
+      "timeout": 10,
+      "expected_status_code": 200,
+      "just_check_status": true,
+      "just_send_status": true
+    },
+    {
       "name": "PUCO API",
       "url": "https://api.puco.ch/health",
       "method": "GET",

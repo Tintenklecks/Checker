@@ -15,6 +15,8 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
+from dotenv import load_dotenv
+
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -23,6 +25,9 @@ logging.basicConfig(
     datefmt="%Y-%m-%dT%H:%M:%S",
 )
 log = logging.getLogger("checker")
+
+load_dotenv()
+
 
 # ── Config ────────────────────────────────────────────────────────────────────
 CONFIG_PATH = Path(os.getenv("CONFIG_PATH", "/app/urls.json"))
