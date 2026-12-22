@@ -1,8 +1,14 @@
 # Checker
 
-A lightweight, Dockerized Python service that periodically pings HTTP endpoints and sends **Telegram alerts** when something goes wrong — and again when it recovers.
+Checker monitors HTTP endpoints and sends **Telegram alerts** when a check fails and when the service recovers.
 
-![Screenshot](screen.jpg)
+![A watchdog on my MacBook calls GET /health on the Mac mini, which checks three internet servers over HTTP.](checker-setup.png)
+
+In this setup, the **Mac mini** runs Checker in Docker around the clock. It checks each server's HTTP status and, optionally, its response body.
+
+**Who watches the Mac mini?** My MacBook runs a second copy of Checker as a watchdog. A [cron job](#cron-mode-without-docker) checks the mini's [`/health` endpoint](#health-endpoint) every five minutes. If Checker stops responding or a check loop stalls, the MacBook sends its own Telegram alert.
+
+When the MacBook sleeps, only the watchdog pauses. The Mac mini keeps checking the servers.
 
 ## Features
 
@@ -23,7 +29,7 @@ A lightweight, Dockerized Python service that periodically pings HTTP endpoints 
 Checker/
 ├── checker.py          # Core async health checker
 ├── check-once.sh       # Cron wrapper: checks once and exits (no Docker)
-├── requirements.txt    # Python dependencies (httpx only)
+├── requirements.txt    # Python dependencies (httpx and python-dotenv)
 ├── Dockerfile
 ├── docker-compose.yml
 ├── urls.json           # Endpoint configuration
@@ -208,6 +214,8 @@ Then add it to `crontab -e`:
 ---
 
 ## Telegram Alert Examples
+
+![Telegram conversation showing an HTTP 502 alert followed by an HTTP 200 recovery](screen.jpg)
 
 **Failure:**
 ```
