@@ -11,6 +11,9 @@ A lightweight, Dockerized Python service that periodically pings HTTP endpoints 
 - 🟢 Telegram alert on recovery (when a previously failing check passes again)
 - JSON deep-compare for response body validation (key order tolerant)
 - Per-endpoint flags for lightweight status-only checks and minimal alert messages
+- 🔕 Silence alerts from Telegram until the endpoint recovers (button or `/silence`)
+- Cron mode (`check-once.sh`) for running without Docker, e.g. as a watchdog on a second machine
+- `GET /health` endpoint so a watchdog can verify the checker itself is alive
 
 ---
 
@@ -19,10 +22,12 @@ A lightweight, Dockerized Python service that periodically pings HTTP endpoints 
 ```
 Checker/
 ├── checker.py          # Core async health checker
+├── check-once.sh       # Cron wrapper: checks once and exits (no Docker)
 ├── requirements.txt    # Python dependencies (httpx only)
 ├── Dockerfile
 ├── docker-compose.yml
 ├── urls.json           # Endpoint configuration
+├── urls.watchdog.example.json  # Example config for a watchdog on a second machine
 ├── .env                # Your Telegram credentials (gitignored)
 └── .env.example        # Template for .env
 ```
@@ -106,6 +111,10 @@ Then edit `.env`:
 ```env
 TELEGRAM_BOT_TOKEN=1234567890:ABCdefGHIjklMNOpqrSTUvwxYZ
 TELEGRAM_CHAT_ID=123456789
+# Optional: false = only send alerts, never read button presses/commands
+# TELEGRAM_COMMANDS=true
+# Optional: port for GET /health; 0 disables it
+# HEALTH_PORT=8080
 ```
 
 ### 4. Run
@@ -133,6 +142,68 @@ docker compose up -d --build
 ```
 
 > **Note:** Changes to `urls.json` only require a container restart (`docker compose restart checker`), not a full rebuild.
+
+---
+
+## Silencing Alerts from Telegram
+
+While an endpoint is down you get an alert on every check. To stop that (e.g. at night):
+
+- Tap **🔕 Silence until recovery** under an alert → that endpoint stays quiet
+- Send `/silence` → all currently failing endpoints stay quiet
+
+Checks keep running and logging. As soon as the endpoint passes again you get the 🟢 recovery message and the silence ends automatically. The next failure alerts you again.
+
+| Command | Effect |
+|---|---|
+| `/silence` | Silence all failing endpoints until they recover |
+| `/unsilence` | Lift all silences |
+| `/status` | Show 🟢 / 🔴 / 🔕 for every endpoint |
+
+Only messages from `TELEGRAM_CHAT_ID` are accepted. The checker uses long polling (`getUpdates`), so no webhook or open port is needed.
+
+> **One bot token, one reader.** Telegram delivers updates to only one poller per bot. If two checker instances share a bot token, give the second one `TELEGRAM_COMMANDS=false` (alerts only), or create a separate bot for it.
+
+In Docker mode, silences live in memory and are reset on restart.
+
+---
+
+## Health Endpoint
+
+In Docker mode the checker serves `GET /health` on port `8080` (change with `HEALTH_PORT` in `.env`, `0` disables it).
+
+| Response | Meaning |
+|---|---|
+| `200 {"status": "ok"}` | Every endpoint loop has completed a check recently |
+| `503 {"status": "stale"}` | At least one loop hasn't checked for longer than `2 × interval + timeout + 30s` (hung) |
+| no answer | Checker or server is down |
+
+It only reports whether the checker is working, not whether the watched endpoints are up, and it exposes no endpoint names. To disable it in Docker, also remove the `ports:` section from `docker-compose.yml`.
+
+---
+
+## Cron Mode (without Docker)
+
+`check-once.sh` checks every endpoint once and exits. It's meant for cron, e.g. on a second machine that watches this server ("checker for the checker").
+
+```bash
+git clone <repo> Checker && cd Checker
+cp .env.example .env              # bot token + chat id
+cp urls.watchdog.example.json urls.watchdog.json   # set YOUR-SERVER, add more endpoints if you like
+./check-once.sh urls.watchdog.json   # first run creates .venv and installs dependencies
+```
+
+Then add it to `crontab -e`:
+
+```cron
+*/5 * * * * /path/to/Checker/check-once.sh urls.watchdog.json >> /path/to/Checker/check-once.log 2>&1
+```
+
+- Needs Python 3.9+. If cron picks up the wrong `python3`, set `PYTHON=/path/to/python3` in front of the command.
+- State (which endpoints are failing or silenced) is stored in `urls.watchdog.state.json`, so 🟢 recovery messages and silencing work across runs.
+- Button presses and commands are picked up on the **next** run, so up to 5 minutes later.
+- No startup/shutdown messages are sent in this mode.
+- `interval` in the config is ignored; cron sets the rhythm.
 
 ---
 

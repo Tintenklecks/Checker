@@ -2,3 +2,7 @@
 __pycache__/
 *.pyc
 Telegram.txt
+.venv/
+*.state.json
+*.state.json.tmp
+check-once.log

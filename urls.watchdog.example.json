@@ -1,0 +1,12 @@
+{
+  "check_points": [
+    {
+      "name": "Checker (watchdog)",
+      "url": "http://YOUR-SERVER:8080/health",
+      "method": "GET",
+      "timeout": 10,
+      "expected_status_code": 200,
+      "expected_response_body": "{\"status\":\"ok\"}"
+    }
+  ]
+}

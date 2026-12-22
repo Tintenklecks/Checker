@@ -4,6 +4,9 @@ services:
     restart: always
     env_file:
       - .env
+    ports:
+      # GET /health — for a watchdog on another machine. Remove to disable.
+      - "${HEALTH_PORT:-8080}:${HEALTH_PORT:-8080}"
     volumes:
       - ./urls.json:/app/urls.json:ro
     logging:

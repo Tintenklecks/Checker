@@ -7,4 +7,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY checker.py .
 
+EXPOSE 8080
+
 CMD ["python", "-u", "checker.py"]
