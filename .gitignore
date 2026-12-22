@@ -6,3 +6,4 @@ Telegram.txt
 *.state.json
 *.state.json.tmp
 check-once.log
+urls.watchdog.json
